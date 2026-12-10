@@ -1,12 +1,20 @@
 # QueryDoc
 
-A complete full-stack application for securely chatting with PDF documents using Retrieval-Augmented Generation (RAG) and Google's Gemini API.
+A full-stack Retrieval-Augmented Generation (RAG) web application for securely chatting with PDF documents using Google's Gemini API, FAISS vector search, FastAPI, and React.
 
-## Project Architecture
+## Features
 
-- **Frontend**: React + TypeScript + Vite. A polished, single-page application with a modern SaaS CSS design.
-- **Backend**: FastAPI (Python). Handles embedding generation, vector search, and LLM interaction.
-- **Infrastructure**: Docker & Docker Compose for easy deployment.
+- **Private by Design**: Your Gemini API key stays in browser memory and is sent per-session without persistent server storage.
+- **Session Isolation**: Each user session gets its own isolated FAISS vector store and document chunks.
+- **PDF Ingestion & RAG**: Extracts and splits PDF text, generates embeddings with Gemini, and retrieves relevant context via FAISS similarity search.
+- **Modern UI**: Responsive React + TypeScript + Vite single-page application with drag-and-drop PDF upload and chat interface.
+- **Containerized**: Ready to run with Docker and Docker Compose.
+
+## Architecture
+
+- **Frontend**: React, TypeScript, Vite, Vanilla CSS
+- **Backend**: FastAPI (Python 3.11+), Pydantic, FAISS, Google Gemini API
+- **Infrastructure**: Docker & Docker Compose (`nginx` serving the frontend build on port `5173`, FastAPI on port `8000`)
 
 ### System Diagram
 
@@ -27,7 +35,7 @@ graph TD
             VS[(FAISS Index)]
             JSON[(JSON Chunks)]
         end
-        LLM[Gemini Pro API]
+        LLM[Gemini API]
     end
 
     User <--> UI
@@ -55,7 +63,7 @@ sequenceDiagram
 
     Note over User, Gemini: Document Ingestion
     User->>Frontend: Upload PDF
-    Frontend->>Backend: POST /upload
+    Frontend->>Backend: POST /api/upload
     Backend->>Backend: Extract & Split Text
     Backend->>Gemini: Generate Embeddings
     Gemini-->>Backend: Vector Data
@@ -64,7 +72,7 @@ sequenceDiagram
 
     Note over User, Gemini: Retrieval-Augmented Generation
     User->>Frontend: Ask Question
-    Frontend->>Backend: POST /ask
+    Frontend->>Backend: POST /api/ask
     Backend->>Gemini: Embed Question
     Gemini-->>Backend: Query Vector
     Backend->>FAISS: Similarity Search
@@ -75,32 +83,80 @@ sequenceDiagram
     Frontend-->>User: Display Response
 ```
 
-## Quick Start (Docker)
+## Getting Started
 
-The easiest way to run the entire system is with Docker Compose.
+### 1. Clone the Repository
 
-1. **Prerequisites**: Ensure Docker and Docker Compose are installed.
-2. **Run**:
-   ```bash
-   docker-compose up --build
-   ```
-3. **Access**:
-   - Frontend: `http://localhost:5173`
-   - Backend API: `http://localhost:8000`
+```bash
+git clone https://github.com/rishil5786/QueryDoc.git
+cd QueryDoc
+```
 
-## Manual Development Setup
+### 2. Quick Start (Docker)
 
-### Backend
-Navigate to `backend/` and follow the `README.md` to start the FastAPI server on port 8000.
+Ensure Docker and Docker Compose are installed, then run:
 
-### Frontend
-Navigate to `frontend/` and follow the `README.md` to start the Vite dev server on port 5173.
+```bash
+docker-compose up --build
+```
 
-Ensure the backend is running before using the frontend.
+- **Frontend**: `http://localhost:5173`
+- **Backend API**: `http://localhost:8000`
+- **Interactive API Docs**: `http://localhost:8000/docs`
 
-## Features
+### 3. Manual Development Setup
 
-- **Private by Design**: Your API key stays in your browser memory and is sent directly to the backend for that session only.
-- **Session Isolation**: Each user session gets its own vector store.
-- **Responsive Design**: Works on desktop and mobile.
-- **Type Safety**: Full TypeScript support in frontend, Pydantic validation in backend.
+#### Backend (Python 3.11+)
+
+```bash
+cd backend
+python -m venv venv
+# Linux/macOS:
+source venv/bin/activate
+# Windows (PowerShell):
+# venv\Scripts\Activate.ps1
+
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+The backend runs at `http://localhost:8000` (Swagger docs at `http://localhost:8000/docs`).
+
+#### Frontend (Node.js 18+)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The frontend runs at `http://localhost:5173`. Ensure the backend is running before using the frontend.
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/api/validate-key` | Validate a Gemini API key |
+| `POST` | `/api/upload` | Upload and index a PDF document |
+| `POST` | `/api/ask` | Ask a question against the indexed document |
+| `DELETE` | `/api/clear` | Clear session data and vector store |
+
+## Project Structure
+
+```text
+QueryDoc/
+├── backend/              # FastAPI service, PDF ingestion, FAISS vector store
+│   ├── app/
+│   │   ├── api/          # Route handlers (validate, upload, ask, clear)
+│   │   ├── utils/        # PDF, chunking, embedding, and vector store helpers
+│   │   └── main.py       # FastAPI app entrypoint
+│   ├── Dockerfile
+│   └── requirements.txt
+├── frontend/             # React + TypeScript + Vite client
+│   ├── src/
+│   ├── Dockerfile
+│   ├── nginx.conf
+│   └── package.json
+├── docker-compose.yml
+└── README.md
+```
