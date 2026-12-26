@@ -2,12 +2,19 @@
 
 A full-stack Retrieval-Augmented Generation (RAG) web application for securely chatting with PDF documents using Google's Gemini API, FAISS vector search, FastAPI, and React.
 
+## Key Results & Resume Highlights
+
+- **4-Endpoint FastAPI + FAISS RAG Pipeline**: Implemented `POST /api/validate-key`, `POST /api/upload`, `POST /api/ask`, and `DELETE /api/clear` with session-isolated `faiss.IndexFlatL2` vector stores and React 19 + TypeScript + Vite UI.
+- **PDF Parsing & Grounded Generation**: Extracts PDF text via **PyMuPDF (`fitz`)**, splits into **500-character** chunks (`100`-char overlap), embeds with **Gemini `models/text-embedding-004`**, retrieves **top-5** nearest chunks, and generates answers via **`gemini-2.5-flash`** with a strict `"Not found in the document"` fallback.
+- **Automated CI Pipeline**: Configured **GitHub Actions** (`.github/workflows/ci.yml`) running `flake8` linting on `backend/` and `eslint` + `tsc -b && vite build` on `frontend/`.
+- **Dockerized Multi-Service Setup**: Runs FastAPI (`8000`) and Nginx-served React (`5173`) via `docker-compose.yml`.
+
 ## Features
 
 - **Private by Design**: Your Gemini API key stays in browser memory and is sent per-session without persistent server storage.
 - **Session Isolation**: Each user session gets its own isolated FAISS vector store and document chunks.
 - **PDF Ingestion & RAG**: Extracts and splits PDF text, generates embeddings with Gemini, and retrieves relevant context via FAISS similarity search.
-- **Modern UI**: Responsive React + TypeScript + Vite single-page application with drag-and-drop PDF upload and chat interface.
+- **Modern UI**: Responsive React + TypeScript + Vite single-page application with click-to-upload PDF selector and chat interface.
 - **Containerized**: Ready to run with Docker and Docker Compose.
 
 ## Architecture
@@ -134,12 +141,16 @@ The frontend runs at `http://localhost:5173`. Ensure the backend is running befo
 
 ## API Endpoints
 
+All `/api/*` endpoints require `x-session-id` and `x-gemini-key` HTTP headers (returning `400`, `401`, or `415` on missing headers, invalid keys, or non-PDF uploads).
+
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| `POST` | `/api/validate-key` | Validate a Gemini API key |
-| `POST` | `/api/upload` | Upload and index a PDF document |
-| `POST` | `/api/ask` | Ask a question against the indexed document |
-| `DELETE` | `/api/clear` | Clear session data and vector store |
+| `POST` | `/api/validate-key` | Validate a Gemini API key (`ping` embedding check) |
+| `POST` | `/api/upload` | Upload (`.pdf` only), extract via PyMuPDF, chunk (`500`/`100`), and index in FAISS |
+| `POST` | `/api/ask` | Retrieve top-5 FAISS chunks and generate a grounded answer (`gemini-2.5-flash`) |
+| `DELETE` | `/api/clear` | Delete session uploads (`tmp/uploads/`) and FAISS vector store (`vectorstore/`) |
+
+> **Note:** Automated unit/integration tests are not yet included; CI currently verifies `flake8` linting and `eslint` + TypeScript/Vite production builds.
 
 ## Project Structure
 
